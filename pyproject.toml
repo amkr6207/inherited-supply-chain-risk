@@ -1,0 +1,40 @@
+[project]
+name = "inherited-supply-chain-risk"
+version = "0.1.0"
+description = "Reproducible measurements of inherited open source dependency risk"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "packageurl-python>=0.16,<2",
+    "packaging>=24",
+    "pydantic>=2.10,<3",
+]
+
+[project.scripts]
+bear = "inherited_risk.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "inherited_risk"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.12,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# The single-file viewer embeds its HTML/CSS/JS template in Python.
+"scripts/render-guac-graph.py" = ["E501"]
+# GraphQL selections are embedded as schema-shaped strings and are reviewed as a block.
+"scripts/verify-guac.py" = ["E501"]
+"scripts/verify-guac-npm.py" = ["E501"]

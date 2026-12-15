@@ -1,0 +1,68 @@
+{
+  "source": "Synthetic example with invented packages and advisory IDs",
+  "synthetic": true,
+  "repositories": {
+    "org/a": {"score": 8, "checks": {"Code-Review": 10}},
+    "org/b": {"score": 7, "checks": {"Code-Review": 6}},
+    "org/c": {"score": 9, "checks": {"Code-Review": -1}},
+    "org/d": {"score": 7.5, "checks": {}},
+    "org/e": {"score": 6, "checks": {"Code-Review": 0}},
+    "org/lib": {"score": 5, "checks": {"Code-Review": 10}},
+    "org/shared": {"score": 4, "checks": {"Code-Review": 0}}
+  },
+  "components": {
+    "pkg:npm/demo-a@1.0.0": {"repository": "org/a"},
+    "pkg:npm/demo-b@1.0.0": {"repository": "org/b"},
+    "pkg:npm/demo-c@1.0.0": {"repository": "org/c"},
+    "pkg:npm/demo-d@1.0.0": {"repository": "org/d"},
+    "pkg:npm/demo-e@1.0.0": {"repository": "org/e"},
+    "pkg:npm/left@1.0.0": {"repository": "org/lib", "osv_ids": []},
+    "pkg:npm/right@1.0.0": {"repository": "org/lib", "osv_ids": []},
+    "pkg:npm/shared@1.0.0": {"repository": "org/shared", "osv_ids": ["DEMO-001"]},
+    "pkg:npm/shared@2.0.0": {"repository": "org/shared", "osv_ids": []},
+    "pkg:npm/unmapped@1.0.0": {"repository": null, "osv_ids": ["DEMO-002"]}
+  },
+  "graphs": [
+    {
+      "status": "complete",
+      "nodes": {
+        "root": "pkg:npm/demo-a@1.0.0",
+        "left": "pkg:npm/left@1.0.0",
+        "right": "pkg:npm/right@1.0.0",
+        "first": "pkg:npm/shared@1.0.0",
+        "second": "pkg:npm/shared@2.0.0"
+      },
+      "edges": [
+        ["root", "left"], ["root", "right"], ["left", "first"],
+        ["right", "first"], ["first", "left"], ["first", "second"]
+      ]
+    },
+    {
+      "status": "complete",
+      "nodes": {"root": "pkg:npm/demo-b@1.0.0", "item": "pkg:npm/unmapped@1.0.0"},
+      "edges": [["root", "item"]]
+    },
+    {
+      "status": "complete",
+      "nodes": {"root": "pkg:npm/demo-c@1.0.0"},
+      "edges": []
+    },
+    {
+      "status": "failed",
+      "reason": "Synthetic resolver timeout",
+      "nodes": {"root": "pkg:npm/demo-d@1.0.0"},
+      "edges": []
+    },
+    {
+      "status": "complete",
+      "nodes": {"root": "pkg:npm/demo-e@1.0.0", "item": "pkg:npm/shared@2.0.0"},
+      "edges": [["root", "item"]]
+    },
+    {
+      "status": "partial",
+      "reason": "Synthetic truncation",
+      "nodes": {"root": "pkg:npm/demo-f@1.0.0", "item": "pkg:npm/shared@1.0.0"},
+      "edges": [["root", "item"]]
+    }
+  ]
+}

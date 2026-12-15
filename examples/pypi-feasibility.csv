@@ -1,0 +1,4 @@
+purl,direct_dependents
+pkg:pypi/pydantic@2.14.4,
+pkg:pypi/packaging@26.4,
+pkg:pypi/fastapi@0.168.0,

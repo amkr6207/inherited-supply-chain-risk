@@ -1,0 +1,114 @@
+{
+  "description": "Synthetic known-answer Cargo analysis fixture; package names and advisory IDs are invented.",
+  "manifest": {
+    "sampling": {
+      "snapshot": "2026-12-14",
+      "seed": "bear-cargo-known-answer-fixture",
+      "per_band": 3
+    },
+    "frame_sha256": "synthetic-fixture",
+    "order_sha256": "synthetic-fixture",
+    "strata": {
+      "cargo": {
+        "positive_median": null,
+        "median_ties": 0,
+        "merged_positive": false,
+        "bands": {
+          "unstratified": {"population": 3, "drawn": 3}
+        }
+      }
+    },
+    "selected": [
+      {
+        "purl": "pkg:cargo/demo-app@1.0.0",
+        "band": "unstratified",
+        "population": 3,
+        "drawn": 3
+      },
+      {
+        "purl": "pkg:cargo/demo-worker@1.0.0",
+        "band": "unstratified",
+        "population": 3,
+        "drawn": 3
+      },
+      {
+        "purl": "pkg:cargo/demo-unknown@1.0.0",
+        "band": "unstratified",
+        "population": 3,
+        "drawn": 3
+      }
+    ]
+  },
+  "evidence": {
+    "source": "Synthetic hand-calculated Cargo fixture",
+    "synthetic": true,
+    "repositories": {
+      "example/app": {"score": 8, "checks": {"Code-Review": 10}},
+      "example/worker": {"score": 9, "checks": {"Code-Review": 0}},
+      "example/unknown": {"score": 7.5, "checks": {}},
+      "example/shared-lib": {"score": 4, "checks": {"Code-Review": 0}}
+    },
+    "components": {
+      "pkg:cargo/demo-app@1.0.0": {
+        "repository": "example/app",
+        "osv_ids": []
+      },
+      "pkg:cargo/demo-worker@1.0.0": {
+        "repository": "example/worker",
+        "osv_ids": []
+      },
+      "pkg:cargo/demo-unknown@1.0.0": {
+        "repository": "example/unknown",
+        "osv_ids": []
+      },
+      "pkg:cargo/demo-lib@1.0.0": {
+        "repository": "example/shared-lib",
+        "osv_ids": ["GHSA-DEMO-0001"]
+      },
+      "pkg:cargo/demo-lib@2.0.0": {
+        "repository": "example/shared-lib",
+        "osv_ids": []
+      },
+      "pkg:cargo/unmapped@1.0.0": {
+        "repository": null,
+        "osv_ids": null
+      },
+      "pkg:cargo/no-scorecard@1.0.0": {
+        "repository": "example/no-scorecard",
+        "osv_ids": null
+      }
+    },
+    "graphs": [
+      {
+        "status": "complete",
+        "nodes": {
+          "root": "pkg:cargo/demo-app@1.0.0",
+          "lib-v1": "pkg:cargo/demo-lib@1.0.0",
+          "lib-v2": "pkg:cargo/demo-lib@2.0.0",
+          "unmapped": "pkg:cargo/unmapped@1.0.0"
+        },
+        "edges": [
+          ["root", "lib-v1"],
+          ["root", "lib-v2"],
+          ["root", "unmapped"]
+        ]
+      },
+      {
+        "status": "complete",
+        "nodes": {
+          "root": "pkg:cargo/demo-worker@1.0.0",
+          "lib-v1": "pkg:cargo/demo-lib@1.0.0"
+        },
+        "edges": [["root", "lib-v1"]]
+      },
+      {
+        "status": "complete",
+        "nodes": {
+          "root": "pkg:cargo/demo-unknown@1.0.0",
+          "missing": "pkg:cargo/no-scorecard@1.0.0"
+        },
+        "edges": [["root", "missing"]]
+      }
+    ]
+  }
+}

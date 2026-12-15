@@ -1,0 +1,7 @@
+purl,direct_dependents
+pkg:npm/demo-a@1.0.0,0
+pkg:npm/demo-b@1.0.0,0
+pkg:npm/demo-c@1.0.0,1
+pkg:npm/demo-d@1.0.0,2
+pkg:npm/demo-e@1.0.0,5
+pkg:npm/demo-f@1.0.0,8

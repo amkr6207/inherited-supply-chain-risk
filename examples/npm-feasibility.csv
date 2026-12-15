@@ -1,0 +1,4 @@
+purl,direct_dependents
+pkg:npm/express@4.21.2,
+pkg:npm/is-number@7.0.0,
+pkg:npm/fastify@5.12.9,

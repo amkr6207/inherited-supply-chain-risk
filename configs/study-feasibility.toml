@@ -1,0 +1,12 @@
+# Use with a frozen combined PyPI/npm/Cargo frame exported from deps.dev.
+# The frame should use one exact full snapshot at or before 2026-12-14 UTC.
+[sampling]
+snapshot = 2026-12-07
+seed = "bear-feasibility-draw-01"
+per_band = 5
+
+[analysis]
+high = 7
+low = 5
+high_grid = [6, 7, 8]
+low_grid = [3, 4, 5]
