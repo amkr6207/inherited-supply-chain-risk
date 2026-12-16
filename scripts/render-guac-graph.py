@@ -1,37 +1,31 @@
-"""Render the latest verified GUAC pilot graphs as a self-contained HTML page."""
+"""Render archived PyPI, npm, and Cargo feasibility graphs as one offline viewer."""
 
 import argparse
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PILOT = ROOT / "runs/pypi-pilot"
-
-
-def latest_verification(folder: Path) -> Path:
-    runs = sorted(
-        (p for p in folder.glob("run-*") if (p / "verification.json").is_file()),
-        key=lambda p: int(p.name.removeprefix("run-")),
-    )
-    if not runs:
-        raise SystemExit(f"No GUAC verification report found under {folder}")
-    return runs[-1] / "verification.json"
-
-
-def make_graph(row: dict, evidence: dict) -> dict:
-    graph = next(g for g in evidence["graphs"] if g["nodes"]["root"] == row["root"])
-    expected = {tuple(edge) for edge in row["expected_edges"]}
-    actual = {tuple(edge) for edge in row["guac_edges"]}
-    if expected != actual or row["missing_edges"] or row["unexpected_edges"]:
-        raise ValueError(f"GUAC graph is not verified for {row['root']}")
-
-    nodes = set(graph["nodes"].values())
-    edges = [list(edge) for edge in sorted(actual)]
-    if {p for edge in edges for p in edge} - nodes:
-        raise ValueError(f"GUAC returned a package outside the archived graph for {row['root']}")
-
+def make_graph(row: dict, evidence: dict, ecosystem: str) -> dict:
+    graph = next(g for g in evidence["graphs"] if g["nodes"].get("root") == row["root"])
+    node_purls = set(graph["nodes"].values())
+    if ecosystem == "pypi":
+        edges = [list(edge) for edge in row["expected_edges"]]
+        guac_ok = not row["missing_edges"] and not row["unexpected_edges"]
+        guac_note = f"GUAC exact relationships: {len(row['guac_edges'])}/{len(edges)}"
+    elif ecosystem == "npm":
+        edges = [list(edge) for edge in row["normalized_sbom_edges"]]
+        rel = row["package_relations"]
+        guac_ok = not rel["missing_from_guac"] and not rel["unexpected_in_guac"]
+        guac_note = f"GUAC package relations: {len(rel['guac_observed'])}/{len(rel['npm_expected'])}; exact install versions remain resolver-derived"
+    else:
+        edges = [list(edge) for edge in row["normalized_sbom_edges"]]
+        rel = row["package_relations"]
+        guac_ok = not rel["missing_from_guac"] and not rel["unexpected_in_guac"]
+        guac_note = f"GUAC package relations: {len(rel['guac_observed'])}/{len(rel['cargo_expected'])}; exact versions remain resolver-derived"
+    if set(p for edge in edges for p in edge) - node_purls:
+        raise ValueError(f"An edge references a package outside the archived graph for {row['root']}")
     package_data = {}
-    for purl in nodes:
+    for purl in node_purls:
         observation = evidence["components"].get(purl, {})
         repo = observation.get("repository")
         assessment = evidence["repositories"].get(repo, {}) if repo else {}
@@ -43,26 +37,32 @@ def make_graph(row: dict, evidence: dict) -> dict:
             "checks": assessment.get("checks", {}),
             "osv_ids": advisories,
         }
-    return {"root": row["root"], "edges": edges, "nodes": package_data}
+    return {"root": row["root"], "ecosystem": ecosystem, "edges": edges,
+            "nodes": package_data, "guac_ok": guac_ok, "guac_note": guac_note}
+
+
+def load_archived_runs() -> list[dict]:
+    specs = [
+        ("pypi", "pypi-feasibility", "guac/run-003/verification.json", "live-network/evidence.json"),
+        ("npm", "npm-feasibility", "guac/npm-run-002/verification.json", "live/evidence.json"),
+        ("cargo", "cargo-feasibility-expanded", "guac/cargo-run-001/verification.json", "live/evidence.json"),
+    ]
+    graphs = []
+    for eco, folder, verification, evidence in specs:
+        base = ROOT / "runs" / folder
+        rows = json.loads((base / verification).read_text())
+        observations = json.loads((base / evidence).read_text())
+        graphs.extend(make_graph(row, observations, eco) for row in rows)
+    return graphs
 
 
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BEAR pilot · verified dependency graphs</title>
+<title>BEAR · cross-ecosystem dependency viewer</title>
 <style>
-:root{color-scheme:light;--ink:#172b3a;--muted:#607384;--line:#d8e1e8;--paper:#f4f7f9;--panel:#fff;--blue:#145d78}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{padding:24px clamp(18px,4vw,54px);background:#102d40;color:white}header h1{margin:0 0 5px;font-size:clamp(22px,3vw,32px)}header p{margin:0;color:#c6d8e3}
-main{max-width:1440px;margin:24px auto;padding:0 18px}.toolbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-label{font-weight:650}select{font:inherit;padding:9px 32px 9px 12px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
-.status{padding:6px 10px;border-radius:999px;background:#e2f3e9;color:#17633a;font-weight:700;font-size:13px}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px #18354a0a}
-.graph-card{overflow:auto;min-height:480px}.graph-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}.graph-head h2,.detail h2{font-size:16px;margin:0}.hint{font-size:13px;color:var(--muted)}svg{display:block;width:100%;min-width:720px;height:auto;min-height:430px}
-.detail{padding:18px;position:sticky;top:14px}.detail h2{margin-bottom:12px}.detail p{margin:8px 0;color:var(--muted);overflow-wrap:anywhere}.detail strong{color:var(--ink)}.detail ul{padding-left:20px;margin:6px 0}.legend{display:flex;gap:14px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.key{display:inline-flex;gap:6px;align-items:center}.swatch{width:11px;height:11px;border-radius:50%;display:inline-block}
-.node{cursor:pointer}.node rect{stroke-width:2}.node:hover rect,.node:focus rect{stroke:#102d40;stroke-width:3}.node text{pointer-events:none}.edge{fill:none;stroke:#7990a0;stroke-width:2;opacity:.8}.edge-label{font-size:11px;fill:#607384}.empty{padding:65px 22px;text-align:center;color:var(--muted)}
-@media(max-width:850px){.layout{grid-template-columns:1fr}.detail{position:static}.graph-card{min-height:360px}}
+__CSS__
 </style></head><body>
-<header><h1>BEAR · inherited supply-chain risk pilot</h1><p>GUAC dependency edges, cross-checked against the archived PyPI resolution. Select a package to inspect its evidence.</p></header>
+<header><h1>BEAR · inherited supply-chain risk pilot</h1><p>Explore archived PyPI, npm, and Cargo feasibility releases, resolver relationships, and Scorecard/OSV evidence.</p></header>
 <main><div class="toolbar"><label for="root">Sampled release</label><select id="root"></select><span class="status" id="status"></span></div>
 <div class="layout"><section class="card graph-card"><div class="graph-head"><h2 id="graph-title">Dependency graph</h2><span class="hint">Arrow direction: package → dependency</span></div><svg id="graph" role="img" aria-label="Interactive package dependency graph"></svg>
 <div class="legend"><span class="key"><i class="swatch" style="background:#2d8a60"></i>Score ≥ 7</span><span class="key"><i class="swatch" style="background:#d29226"></i>Score 5–&lt;7</span><span class="key"><i class="swatch" style="background:#c64b48"></i>Score &lt;5</span><span class="key"><i class="swatch" style="background:#8898a5"></i>Score unavailable</span><span class="key">Red badge = OSV ID returned</span></div></section>
@@ -70,11 +70,11 @@ label{font-weight:650}select{font:inherit;padding:9px 32px 9px 12px;border:1px s
 <script>
 const DATA=__DATA__;
 const NS="http://www.w3.org/2000/svg", select=document.getElementById("root"), svg=document.getElementById("graph");
-for(const g of DATA){const o=document.createElement("option");o.value=g.root;o.textContent=g.root;select.append(o)}
+for(const g of DATA){const o=document.createElement("option");o.value=g.root;o.textContent=`${g.ecosystem.toUpperCase()} · ${g.root}`;select.append(o)}
 function purlParts(p){const m=p.match(/^pkg:([^/]+)\/(.*)@([^@]+)$/);return m?{eco:m[1],name:m[2],version:m[3]}:{eco:"package",name:p,version:""}}
 function scoreColor(s){return s===null?"#8898a5":s<5?"#c64b48":s<7?"#d29226":"#2d8a60"}
 function add(tag,attrs,parent=svg){const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e}
-function render(){const g=DATA.find(x=>x.root===select.value);svg.replaceChildren();document.getElementById("graph-title").textContent=`Dependency graph · ${g.edges.length} verified edge${g.edges.length===1?"":"s"}`;document.getElementById("status").textContent=`GUAC match: ${g.edges.length}/${g.edges.length} edges`;
+function render(){const g=DATA.find(x=>x.root===select.value);svg.replaceChildren();document.getElementById("graph-title").textContent=`${g.ecosystem.toUpperCase()} dependency graph · ${g.edges.length} resolver edges`;const badge=document.getElementById("status");badge.textContent=g.guac_note;badge.style.background=g.guac_ok?"#e2f3e9":"#fde8e7";badge.style.color=g.guac_ok?"#17633a":"#9b2925";
 if(!g.edges.length){svg.setAttribute("viewBox","0 0 900 430");const d=g.nodes[g.root],q=purlParts(g.root),color=scoreColor(d.score),group=add("g",{class:"node",tabindex:"0",role:"button","aria-label":`${q.name} version ${q.version}; Scorecard ${d.score??"unavailable"}`});add("rect",{x:331,y:105,width:238,height:94,rx:12,fill:"white",stroke:color,"stroke-width":2},group);add("rect",{x:331,y:105,width:7,height:94,rx:4,fill:color,stroke:"none"},group);let label=add("text",{x:348,y:132,fill:"#172b3a","font-size":15,"font-weight":700},group);label.textContent=q.name;label=add("text",{x:348,y:155,fill:"#607384","font-size":12},group);label.textContent=`${q.eco} · ${q.version}`;label=add("text",{x:348,y:180,fill:color,"font-size":13,"font-weight":700},group);label.textContent=`Scorecard ${d.score===null?"unavailable":d.score.toFixed(1)}`;group.addEventListener("click",()=>details(g.root,d));const t=add("text",{x:450,y:255,"text-anchor":"middle",fill:"#607384","font-size":15});t.textContent="No dependencies in this resolved release · verified empty by GUAC";return}
 const nodes=Object.keys(g.nodes), level=Object.fromEntries(nodes.map(p=>[p,p===g.root?0:1]));
 // Repeated relaxation gives each node its longest acyclic path from the root.
@@ -98,21 +98,13 @@ select.addEventListener("change",render);render();
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--verification", type=Path, help="GUAC verification.json (defaults to latest run)"
-    )
-    parser.add_argument("--evidence", type=Path, default=PILOT / "live/evidence.json")
-    parser.add_argument(
-        "--out", type=Path, help="HTML output path (defaults beside verification.json)"
-    )
+    parser.add_argument("--out", type=Path, default=ROOT / "runs/cross-ecosystem-viewer.html")
     args = parser.parse_args()
-    verification = args.verification or latest_verification(PILOT / "guac")
-    output = args.out or verification.parent / "graph.html"
-    evidence = json.loads(args.evidence.read_text())
-    rows = json.loads(verification.read_text())
-    graphs = [make_graph(row, evidence) for row in rows]
+    output = args.out
+    graphs = load_archived_runs()
     data = json.dumps(graphs, ensure_ascii=False).replace("<", "\\u003c")
-    page = PAGE.replace("__DATA__", data)
+    css = (ROOT / "scripts/viewer.css").read_text(encoding="utf-8")
+    page = PAGE.replace("__CSS__", css).replace("__DATA__", data)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(page, encoding="utf-8")
     print(f"Wrote interactive graph viewer: {output}")
