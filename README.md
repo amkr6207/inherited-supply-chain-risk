@@ -36,6 +36,8 @@ The offline viewer shows dependency relationships and available security evidenc
 
 ![Packaging release with no resolved dependencies in the offline viewer](docs/images/packaging-dependency-view.png)
 
+[Watch the pilot demo video](docs/pilot-demo.mkv) (MKV, about 4 minutes).
+
 ## Set up
 
 Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), and Git. Docker is also needed for npm and Cargo collection and for running the local GUAC services.
