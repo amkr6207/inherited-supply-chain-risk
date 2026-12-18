@@ -1,5 +1,11 @@
 # Inherited Supply Chain Risk
 
+## Pilot demo
+
+Watch the short demo of the feasibility pilot:
+
+https://github.com/user-attachments/assets/130898de-7cf8-45f7-affd-9a5961b13637
+
 A feasibility implementation for studying whether projects with strong security practices still inherit risk through their dependencies. It brings together dependency resolution, OpenSSF Scorecard, OSV, Syft SBOMs, GUAC, and offline analysis across PyPI, npm, and crates.io.
 
 This repository contains an engineering feasibility sample of **10 selected releases**. The releases were chosen to exercise different collection and dependency-graph cases; they are **not a representative sample**, and their results do not support ecosystem-wide prevalence claims.
@@ -35,10 +41,6 @@ The offline viewer shows dependency relationships and available security evidenc
 ![FastAPI dependency graph in the offline viewer](docs/images/fastapi-dependency-view.png)
 
 ![Packaging release with no resolved dependencies in the offline viewer](docs/images/packaging-dependency-view.png)
-
-
-https://github.com/user-attachments/assets/130898de-7cf8-45f7-affd-9a5961b13637
-
 
 
 ## Set up
