@@ -36,7 +36,10 @@ The offline viewer shows dependency relationships and available security evidenc
 
 ![Packaging release with no resolved dependencies in the offline viewer](docs/images/packaging-dependency-view.png)
 
-[Watch the pilot demo video](docs/pilot-demo.mkv) (MKV, about 4 minutes).
+
+https://github.com/user-attachments/assets/130898de-7cf8-45f7-affd-9a5961b13637
+
+
 
 ## Set up
 
