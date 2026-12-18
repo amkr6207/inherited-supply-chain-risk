@@ -14,6 +14,7 @@ runs/
 
 # Markdown documentation is being revised before publication
 *.md
+!README.md
 
 # Local editor and operating-system files
 .vscode/

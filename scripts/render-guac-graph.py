@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
 def make_graph(row: dict, evidence: dict, ecosystem: str) -> dict:
     graph = next(g for g in evidence["graphs"] if g["nodes"].get("root") == row["root"])
     node_purls = set(graph["nodes"].values())
@@ -23,7 +25,9 @@ def make_graph(row: dict, evidence: dict, ecosystem: str) -> dict:
         guac_ok = not rel["missing_from_guac"] and not rel["unexpected_in_guac"]
         guac_note = f"GUAC package relations: {len(rel['guac_observed'])}/{len(rel['cargo_expected'])}; exact versions remain resolver-derived"
     if set(p for edge in edges for p in edge) - node_purls:
-        raise ValueError(f"An edge references a package outside the archived graph for {row['root']}")
+        raise ValueError(
+            f"An edge references a package outside the archived graph for {row['root']}"
+        )
     package_data = {}
     for purl in node_purls:
         observation = evidence["components"].get(purl, {})
@@ -37,15 +41,31 @@ def make_graph(row: dict, evidence: dict, ecosystem: str) -> dict:
             "checks": assessment.get("checks", {}),
             "osv_ids": advisories,
         }
-    return {"root": row["root"], "ecosystem": ecosystem, "edges": edges,
-            "nodes": package_data, "guac_ok": guac_ok, "guac_note": guac_note}
+    return {
+        "root": row["root"],
+        "ecosystem": ecosystem,
+        "edges": edges,
+        "nodes": package_data,
+        "guac_ok": guac_ok,
+        "guac_note": guac_note,
+    }
 
 
 def load_archived_runs() -> list[dict]:
     specs = [
-        ("pypi", "pypi-feasibility", "guac/run-003/verification.json", "live-network/evidence.json"),
+        (
+            "pypi",
+            "pypi-feasibility",
+            "guac/run-003/verification.json",
+            "live-network/evidence.json",
+        ),
         ("npm", "npm-feasibility", "guac/npm-run-002/verification.json", "live/evidence.json"),
-        ("cargo", "cargo-feasibility-expanded", "guac/cargo-run-001/verification.json", "live/evidence.json"),
+        (
+            "cargo",
+            "cargo-feasibility-expanded",
+            "guac/cargo-run-001/verification.json",
+            "live/evidence.json",
+        ),
     ]
     graphs = []
     for eco, folder, verification, evidence in specs:
