@@ -112,7 +112,7 @@ if(d.osv_ids?.length){const badge=add("circle",{cx:P.x+cardW-18,cy:P.y+17,r:8,fi
 group.addEventListener("click",()=>details(p,d));group.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();details(p,d)}})}
 }
 function details(p,d){const q=purlParts(p),box=document.getElementById("detail");box.replaceChildren();const h=document.createElement("h2");h.textContent=q.name;box.append(h);function para(label,value){const x=document.createElement("p"),b=document.createElement("strong");b.textContent=label+": ";x.append(b,document.createTextNode(value));box.append(x)}para("Version",q.version);para("Package URL",p);para("Source repository",d.repository??"Not mapped");para("Scorecard",d.score===null?"No result available":"Overall score "+d.score.toFixed(1));para("OSV",d.osv_ids===null||d.osv_ids===undefined?"Not available":"No matching IDs returned");if(d.osv_ids?.length){const ul=document.createElement("ul");for(const id of d.osv_ids){const li=document.createElement("li");li.textContent=id;ul.append(li)}box.append(ul)}if(Object.keys(d.checks).length){const h3=document.createElement("h3");h3.textContent="Scorecard checks";box.append(h3);const ul=document.createElement("ul");for(const[k,v]of Object.entries(d.checks)){const li=document.createElement("li");li.textContent=`${k}: ${v===-1?"inconclusive":v}`;ul.append(li)}box.append(ul)}}
-select.addEventListener("change",render);render();
+select.addEventListener("change",()=>{document.getElementById("detail").innerHTML="<h2>Package details</h2><p>Select a node to inspect its Scorecard and OSV evidence.</p>";render()});render();
 </script></body></html>"""
 
 

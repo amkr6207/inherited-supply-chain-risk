@@ -28,6 +28,14 @@ This repository contains an engineering feasibility sample of **10 selected rele
 
 The selected releases and collection settings are in `examples/*-feasibility.csv` and `configs/*-feasibility.toml`. They include empty and non-empty dependency graphs and trees of different sizes. The pilot CSVs in `examples/*-pilot.csv` are smaller initial examples.
 
+## Example output
+
+The offline viewer shows dependency relationships and available security evidence. FastAPI has a dependency tree; packaging has no dependencies in this resolved release.
+
+![FastAPI dependency graph in the offline viewer](docs/images/fastapi-dependency-view.png)
+
+![Packaging release with no resolved dependencies in the offline viewer](docs/images/packaging-dependency-view.png)
+
 ## Set up
 
 Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), and Git. Docker is also needed for npm and Cargo collection and for running the local GUAC services.
